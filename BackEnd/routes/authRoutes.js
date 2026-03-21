@@ -1,15 +1,13 @@
 const express = require("express");
 const router = express.Router();
-const { protect } = require("../middleware/authMiddleware");
-const { registerUser, loginUser } = require("../controllers/authController");
+
+const { registerUser, loginUser, getUserProfile,updateUserProfile } = require("../controllers/authController");
+const authMiddleware = require("../middleware/authMiddleware");
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
-router.get("/profile", protect, (req, res) => {
-  res.json({
-    message: "Protected profile accessed",
-    user: req.user
-  });
-});
+router.put("/profile", authMiddleware, updateUserProfile);
+// protected route
+router.get("/profile", authMiddleware, getUserProfile);
 
 module.exports = router;

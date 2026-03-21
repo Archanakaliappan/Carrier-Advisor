@@ -1,13 +1,21 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+
 const registerUser = async (req, res) => {
+
+  console.log("Register API hit"); // ✅ Debug log
 
   try {
 
     const { name, email, password } = req.body;
 
-    // check if user already exists
+    // check missing fields
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    // check if user exists
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
@@ -32,6 +40,8 @@ const registerUser = async (req, res) => {
 
   } catch (error) {
 
+    console.log("Register Error:", error); // ✅ VERY IMPORTANT
+
     res.status(500).json({
       message: "Server Error"
     });
@@ -39,29 +49,30 @@ const registerUser = async (req, res) => {
   }
 
 };
+
 const loginUser = async (req, res) => {
+
+  console.log("Login API hit"); // ✅
 
   try {
 
     const { email, password } = req.body;
 
-    // check user
     const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
-    // compare password
     const isMatch = await bcrypt.compare(password, user.password);
+
 
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
 
-    // create token
     const token = jwt.sign(
-      { id: user._id, role: user.role },
+      { id: user._id },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
@@ -73,12 +84,36 @@ const loginUser = async (req, res) => {
 
   } catch (error) {
 
-    res.status(500).json({
-      message: "Server error"
-    });
+    res.status(500).json({ message: "Server error" });
 
   }
-
 };
 
-module.exports = { registerUser, loginUser };
+const getUserProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password");
+
+    res.json(user);
+
+  } catch (error) {
+    res.status(500).json({ message: "Server Error" });
+  }
+};
+const updateUserProfile = async (req, res) => {
+  try {
+
+    const { name, email } = req.body;
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { name, email },
+      { new: true }
+    );
+
+    res.json(user);
+
+  } catch (error) {
+    res.status(500).json({ message: "Server Error" });
+  }
+};
+module.exports = { registerUser, loginUser, getUserProfile,updateUserProfile };
